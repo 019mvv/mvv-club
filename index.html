@@ -78,8 +78,7 @@
     .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
     .chip {
       border: 1px solid
-  border: 1px solid var(--line);
-}
+  }
 </style>
 </head>
 <body>
@@ -87,6 +86,14 @@
     <h1>MVVSHOP — CPM2</h1>
     <p class="sub">Admin: @Maraimovv19</p>
     <div class="refund-banner">24 soatlik "Sotildi" qulfi va kutish/qaytarish tartibi amal qiladi.</div>
+
+    <h3>Akkount paketlari</h3>
+    <div id="accounts-list"></div>
+
+    <h3>Avtomobillar</h3>
+    <div id="cars-list"></div>
+
+    <h3>Buyurtmalar</h3>
     <div id="orders-list"></div>
   </div>
 
@@ -95,22 +102,81 @@
     const ADMIN_USERNAME = "@Maraimovv19";
     const ADMIN_ID = "6913338086";
 
+    const ACCOUNTS = [
+      { id: "acc-12k", name: "12k coin akk", category: "Akkount", priceSom: 2500 },
+      { id: "acc-24k", name: "24k coin akk", category: "Akkount", priceSom: 10000 },
+      { id: "acc-40k", name: "40k coin akk", category: "Akkount", priceSom: 20000 }
+    ];
+
+    const CARS = [
+      { id: "car-m5", name: "BMW M5 F90", category: "BMW M5 F90", priceSom: 15000 },
+      { id: "car-event", name: "Event cars", category: "Event cars", priceSom: 25000 },
+      { id: "car-donat", name: "Donat cars", category: "Donat cars", priceSom: 35000 }
+    ];
+
+    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user || {};
+
     async function loadOrders() {
-      const res = await fetch(`${API_BASE}/api/orders`);
-      const data = await res.json();
       const box = document.getElementById("orders-list");
-      box.innerHTML = Array.isArray(data) && data.length
-        ? data.map(o => `<div>${o.itemName} — ${o.priceSom} so'm (${o.status})</div>`).join("")
-        : "<div>Hozircha buyurtmalar yo‘q.</div>";
+      try {
+        const res = await fetch(`${API_BASE}/api/orders`);
+        const data = await res.json();
+        box.innerHTML = Array.isArray(data) && data.length
+          ? data.map(o => {
+              const lockText = o.isSoldLocked ? " — 24h qulfda" : "";
+              return `<div>${o.itemName} — ${o.priceSom} so'm (${o.status}${lockText})</div>`;
+            }).join("")
+          : "<div>Hozircha buyurtmalar yo‘q.</div>";
+        renderCatalog(Array.isArray(data) ? data : []);
+      } catch (e) {
+        box.innerHTML = "<div>Buyurtmalarni yuklashda xato.</div>";
+        renderCatalog([]);
+      }
     }
 
-    async function createOrder(payload) {
+    async function createOrder(item) {
+      const payload = {
+        itemId: item.id,
+        itemName: item.name,
+        category: item.category,
+        priceSom: item.priceSom,
+        buyerId: tgUser.id || "",
+        buyerUsername: tgUser.username || ""
+      };
       const res = await fetch(`${API_BASE}/api/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      return res.json();
+      const result = await res.json();
+      alert(result.error || result.notice || "Buyurtma yuborildi.");
+      await loadOrders();
+    }
+
+    function renderCatalog(orders) {
+      const lockedIds = new Set(
+        orders.filter(o => o.isSoldLocked).map(o => o.itemId)
+      );
+
+      const draw = (targetId, items) => {
+        const el = document.getElementById(targetId);
+        el.innerHTML = "";
+        items.forEach(item => {
+          const locked = lockedIds.has(item.id);
+          const row = document.createElement("div");
+          row.style.marginBottom = "8px";
+          row.innerHTML = `<span>${item.name} (${item.priceSom} so'm) </span>`;
+          const btn = document.createElement("button");
+          btn.textContent = locked ? "Sotildi (24h)" : "Buyurtma";
+          btn.disabled = locked;
+          btn.onclick = () => createOrder(item);
+          row.appendChild(btn);
+          el.appendChild(row);
+        });
+      };
+
+      draw("accounts-list", ACCOUNTS);
+      draw("cars-list", CARS);
     }
 
     if (window.Telegram && window.Telegram.WebApp) {
@@ -119,4 +185,6 @@
     loadOrders();
   </script>
 </body>
+
+
 </html>
