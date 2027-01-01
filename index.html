@@ -78,3 +78,45 @@
     .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
     .chip {
       border: 1px solid
+  border: 1px solid var(--line);
+}
+</style>
+</head>
+<body>
+  <div id="app">
+    <h1>MVVSHOP — CPM2</h1>
+    <p class="sub">Admin: @Maraimovv19</p>
+    <div class="refund-banner">24 soatlik "Sotildi" qulfi va kutish/qaytarish tartibi amal qiladi.</div>
+    <div id="orders-list"></div>
+  </div>
+
+  <script>
+    const API_BASE = "https://mvv-club.onrender.com";
+    const ADMIN_USERNAME = "@Maraimovv19";
+    const ADMIN_ID = "6913338086";
+
+    async function loadOrders() {
+      const res = await fetch(`${API_BASE}/api/orders`);
+      const data = await res.json();
+      const box = document.getElementById("orders-list");
+      box.innerHTML = Array.isArray(data) && data.length
+        ? data.map(o => `<div>${o.itemName} — ${o.priceSom} so'm (${o.status})</div>`).join("")
+        : "<div>Hozircha buyurtmalar yo‘q.</div>";
+    }
+
+    async function createOrder(payload) {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+    }
+    loadOrders();
+  </script>
+</body>
+</html>
