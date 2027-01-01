@@ -55,14 +55,20 @@ app.get("/", (_req, res) => {
 });
 
 app.get("/api/orders", async (_req, res) => {
-  const now = new Date();
-  const orders = await Order.find().sort({ createdAt: -1 }).lean();
-  const normalized = orders.map((o) => ({
-    ...o,
-    isSoldLocked: Boolean(o.soldUntil && new Date(o.soldUntil) > now)
-  }));
-  res.json(normalized);
+  try {
+    const now = new Date();
+    const orders = await Order.find().sort({ createdAt: -1 }).lean();
+    const normalized = orders.map((o) => ({
+      ...o,
+      isSoldLocked: Boolean(o.soldUntil && new Date(o.soldUntil) > now),
+    }));
+    res.json(normalized);
+  } catch (err) {
+    console.error("GET /api/orders error:", err);
+    res.status(500).json({ error: "Buyurtmalarni yuklashda xato." });
+  }
 });
+
 
 app.post("/api/orders", async (req, res) => {
   const { itemId, itemName, category, priceSom, buyerId, buyerUsername } = req.body || {};
