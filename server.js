@@ -55,6 +55,7 @@ app.get("/", (_req, res) => {
 });
 
 app.get("/api/orders", async (_req, res) => {
+app.get("/api/orders", async (_req, res) => {
   try {
     const now = new Date();
     const orders = await Order.find().sort({ createdAt: -1 }).lean();
@@ -65,9 +66,14 @@ app.get("/api/orders", async (_req, res) => {
     res.json(normalized);
   } catch (err) {
     console.error("GET /api/orders error:", err);
-    res.status(500).json({ error: "Buyurtmalarni yuklashda xato." });
+    res.status(500).json({
+      error: "Buyurtmalarni yuklashda xato.",
+      details: err.message,
+      code: err.code || null,
+    });
   }
 });
+
 
 
 app.post("/api/orders", async (req, res) => {
