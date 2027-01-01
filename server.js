@@ -53,8 +53,6 @@ app.get("/health", (_req, res) => {
 app.get("/", (_req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
-
-app.get("/api/orders", async (_req, res) => {
 app.get("/api/orders", async (_req, res) => {
   try {
     const now = new Date();
@@ -73,6 +71,7 @@ app.get("/api/orders", async (_req, res) => {
     });
   }
 });
+
 
 
 
